@@ -101,6 +101,7 @@ let talkCat = 'work';
 function talkTab() {
   const list = DIALOGS.filter(d => d.cat === talkCat);
   $app.innerHTML = `<h1>საუბარი</h1><div class="muted">წაიკითხე და მოისმინე დიალოგი, მერე თვითონ უპასუხე. აპი შეგისწორებს</div>
+    <button class="item" data-ai style="margin-top:12px;border-color:var(--pri)"><span class="ico">🤖</span><span><span class="t">AI-სთან საუბარი</span><br><span class="s">თავისუფალი საუბარი ნებისმიერ თემაზე, ყველა პასუხის შესწორებით</span></span><span class="end">▶</span></button>
     <div class="seg"><button data-cat="work" aria-pressed="${talkCat === 'work'}">💼 სამსახური</button><button data-cat="daily" aria-pressed="${talkCat === 'daily'}">🙂 ყოველდღიური</button></div>
     <div class="list">${list.map(d => { const r = S.talks?.[d.id];
       return `<button class="item" data-dialog="${d.id}"><span class="ico">${d.icon}</span><span><span class="t">${esc(d.title)}</span><br><span class="s">${esc(d.sub)}</span></span><span class="end">${r ? `<span class="stars">${'★'.repeat(stars(r))}${'☆'.repeat(3 - stars(r))}</span>` : '▶'}</span></button>`; }).join('')}</div>`;
@@ -195,6 +196,138 @@ function roleplayView(id) {
         if (listening && rec) { rec.stop(); return true; }
         rec = new Rec(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
         rec.onresult = ev => { const txt = ev.results[0][0].transcript; const inp = document.getElementById('inp'); if (inp) inp.value = txt; };
+        rec.onend = () => { listening = false; const b = document.querySelector('[data-mic]'); if (b) b.classList.remove('on'); };
+        listening = true; e.target.closest('[data-mic]').classList.add('on'); rec.start();
+        return true;
+      }
+      return false;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- free AI conversation partner (Google Gemini, the learner's own free key)
+// The key lives only in this device's localStorage and goes only to Google's API.
+const AI_KEY = 'eng-ai-key', AI_MODEL = 'eng-ai-model';
+const AI_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest'];
+const AI_SCENES = [
+  ['interview', '🤝', 'გასაუბრება სამსახურში', 'You are an HR manager interviewing the learner for an office job. Ask one interview question at a time.'],
+  ['colleague', '🏢', 'საუბარი კოლეგასთან', 'You are a friendly new colleague at the office. Chat about work, tasks, lunch and the weekend.'],
+  ['client', '📞', 'კლიენტთან საუბარი', 'You are a client calling about an invoice, a delivery or a contract. Be polite but ask for solutions.'],
+  ['cafe', '☕', 'კაფე / მაღაზია', 'You are a waiter in a café or a shop assistant. Take the order, answer questions, talk about prices.'],
+  ['travel', '✈️', 'მოგზაურობა', 'You are a hotel receptionist, then a local person giving directions in London.'],
+  ['friend', '🙂', 'თავისუფალი საუბარი', 'You are a friendly English-speaking friend. Talk about daily life, hobbies, family, plans.'],
+];
+const aiKey = () => { try { return localStorage.getItem(AI_KEY) || ''; } catch { return ''; } };
+
+async function aiAsk(scene, history) {
+  const key = aiKey();
+  const system = `You are an English conversation partner for a Georgian speaker learning English (level A2-B1).
+Scenario: ${scene}
+Rules:
+- "reply": your next line in the conversation, in simple natural English, 1-3 short sentences, usually ending with a question so the learner keeps talking.
+- Judge ONLY the learner's last message. "ok": true if it is correct and natural enough; false if it has grammar, word-choice or spelling mistakes.
+- "corrected": the learner's message rewritten as a native speaker would say it (same meaning). If ok is true, repeat it or give a slightly more natural version.
+- "explanation": in GEORGIAN, 1-2 short sentences explaining the main mistake and the rule. Empty string if ok is true.
+- If the learner writes in Georgian, set ok=false, put the English translation in "corrected" and say in Georgian that it should be said in English.
+- Never switch the conversation language; never write long texts.`;
+  const contents = history.map(m => ({ role: m.role, parts: [{ text: m.text }] }));
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents,
+    generationConfig: {
+      temperature: 0.7, responseMimeType: 'application/json',
+      responseSchema: { type: 'OBJECT', properties: { reply: { type: 'STRING' }, ok: { type: 'BOOLEAN' }, corrected: { type: 'STRING' }, explanation: { type: 'STRING' } }, required: ['reply', 'ok', 'corrected', 'explanation'] },
+    },
+  });
+  let saved = ''; try { saved = localStorage.getItem(AI_MODEL) || ''; } catch { /* storage blocked */ }
+  const models = saved ? [saved, ...AI_MODELS.filter(m => m !== saved)] : AI_MODELS;
+  let lastErr = '';
+  for (const m of models) {   // the newest free model name changes over time, so try a few
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    if (r.ok) {
+      try { localStorage.setItem(AI_MODEL, m); } catch { /* storage blocked */ }
+      const j = await r.json();
+      const txt = j.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '{}';
+      return JSON.parse(txt);
+    }
+    const e = await r.json().catch(() => ({}));
+    lastErr = e.error?.message || ('HTTP ' + r.status);
+    if (r.status === 400 && /api key/i.test(lastErr)) throw new Error('KEY');
+    if (r.status === 403) throw new Error('KEY');
+    if (r.status === 429) throw new Error('LIMIT');
+  }
+  throw new Error(lastErr);
+}
+
+function aiView() {
+  let scene = null, hist = [], log = [], busy = false, err = '', listening = false, rec = null;
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const errText = e => e === 'KEY' ? 'გასაღები არასწორია ან აღარ მუშაობს. შეამოწმე „⚙️ გასაღები“.' : e === 'LIMIT' ? 'უფასო ლიმიტი ამოიწურა: ცოტა ხანში ან ხვალ სცადე.' : 'კავშირის შეცდომა: ' + e + '. შეამოწმე ინტერნეტი.';
+
+  async function turn(userText) {
+    if (userText) { hist.push({ role: 'user', text: userText }); log.push({ t: 'me', text: userText }); }
+    busy = true; err = ''; draw();
+    try {
+      const a = await aiAsk(scene[3], hist.length ? hist : [{ role: 'user', text: 'Start the conversation with a greeting and your first question.' }]);
+      if (userText) log.push({ t: 'note', ok: a.ok, corrected: a.corrected, why: a.explanation });
+      if (!hist.length) hist.push({ role: 'user', text: 'Start the conversation with a greeting and your first question.' });
+      hist.push({ role: 'model', text: JSON.stringify(a) });
+      log.push({ t: 'them', text: a.reply });
+      if (userText) { S.xp += a.ok ? 5 : 2; touchStreak(); save(); }
+      setTimeout(() => say(a.reply), 100);
+    } catch (e) {
+      err = errText(e.message);
+      if (userText) { hist.pop(); log.pop(); }
+    }
+    busy = false; draw();
+  }
+
+  function keyScreen() {
+    $app.innerHTML = `<div class="top"><button class="back" data-back>‹</button><b>🤖 AI საუბარი: დაყენება</b></div>
+      <div class="card th"><h3>უფასო AI გასაღები (ერთხელ)</h3>
+      <p>AI-სთან საუბარი Google-ის <b>უფასო</b> Gemini-ს იყენებს. საჭიროა შენი პირადი გასაღები:</p>
+      <ol style="margin:8px 0;padding-left:20px"><li>გახსენი <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> და შედი Gmail-ით</li><li>დააჭირე <b>„Create API key“</b></li><li>დააკოპირე გასაღები (იწყება <b>AIza…</b>) და ქვემოთ ჩასვი</li></ol>
+      <input id="key" class="inp" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(aiKey())}">
+      <p class="muted" style="font-size:.85rem;margin-top:8px">🔒 გასაღები მხოლოდ ამ ტელეფონში ინახება და მხოლოდ Google-ს ეგზავნება. არავის გაუზიარო.</p></div>
+      <button class="btn" data-savekey>შენახვა</button>`;
+  }
+  function pickScreen() {
+    $app.innerHTML = `<div class="top"><button class="back" data-back>‹</button><b>🤖 AI საუბარი</b></div>
+      <div class="muted">აირჩიე თემა: AI გელაპარაკება და ყოველ შენს პასუხს შეგისწორებს</div>
+      <div class="list" style="margin-top:12px">${AI_SCENES.map((s, i) => `<button class="item" data-scene="${i}"><span class="ico">${s[1]}</span><span class="t">${esc(s[2])}</span><span class="end">▶</span></button>`).join('')}</div>
+      <button class="btn ghost" data-setkey>⚙️ გასაღები</button>`;
+  }
+  function bubble(m) {
+    if (m.t === 'them') return `<div class="bub them">${sayBtn(m.text)}<div class="en">${esc(m.text)}</div></div>`;
+    if (m.t === 'me') return `<div class="bub me"><div class="en">${esc(m.text)}</div></div>`;
+    return m.ok
+      ? `<div class="bub note ok"><b>✅ სწორია!</b>${norm(m.corrected) !== norm(log[log.indexOf(m) - 1]?.text || '') ? `უფრო ბუნებრივად: ${sayBtn(m.corrected)}<i>${esc(m.corrected)}</i>` : ''}</div>`
+      : `<div class="bub note fix"><b>✏️ შესწორება</b>${sayBtn(m.corrected)}<i>${esc(m.corrected)}</i>${m.why ? `<div style="margin-top:4px">${esc(m.why)}</div>` : ''}</div>`;
+  }
+  function draw() {
+    if (!aiKey()) return keyScreen();
+    if (!scene) return pickScreen();
+    $app.innerHTML = `<div class="top"><button class="back" data-endchat>‹</button><b>${scene[1]} ${esc(scene[2])}</b></div>
+      <div class="chat">${log.map(bubble).join('')}${busy ? '<div class="bub them"><div class="en">…</div></div>' : ''}</div>
+      ${err ? `<div class="fb bad">${esc(err)}</div>` : ''}
+      <div class="reply">${Rec ? `<button class="mic ${listening ? 'on' : ''}" data-mic aria-label="ხმით">🎤</button>` : ''}<input id="inp" class="inp" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="უპასუხე ინგლისურად…" ${busy ? 'disabled' : ''}><button class="send" data-aisend ${busy ? 'disabled' : ''}>➤</button></div>`;
+    const inp = document.getElementById('inp');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim() && !busy) turn(inp.value.trim()); });
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  return {
+    render: draw,
+    click(e) {
+      if (e.target.closest('[data-say]')) return false;
+      if (e.target.closest('[data-savekey]')) { const v = document.getElementById('key').value.trim(); try { localStorage.setItem(AI_KEY, v); localStorage.removeItem(AI_MODEL); } catch { /* blocked */ } draw(); return true; }
+      if (e.target.closest('[data-setkey]')) { keyScreen(); return true; }
+      if (e.target.closest('[data-endchat]')) { scene = null; hist = []; log = []; err = ''; draw(); return true; }
+      const sc = e.target.closest('[data-scene]'); if (sc) { scene = AI_SCENES[+sc.dataset.scene]; turn(null); return true; }
+      if (e.target.closest('[data-aisend]')) { const v = document.getElementById('inp').value.trim(); if (v && !busy) turn(v); return true; }
+      if (e.target.closest('[data-mic]') && Rec) {
+        if (listening && rec) { rec.stop(); return true; }
+        rec = new Rec(); rec.lang = 'en-US'; rec.interimResults = false;
+        rec.onresult = ev => { const inp = document.getElementById('inp'); if (inp) inp.value = ev.results[0][0].transcript; };
         rec.onend = () => { listening = false; const b = document.querySelector('[data-mic]'); if (b) b.classList.remove('on'); };
         listening = true; e.target.closest('[data-mic]').classList.add('on'); rec.start();
         return true;
@@ -353,6 +486,7 @@ document.addEventListener('click', e => {
   else if (d.lesson) open(lessonView(d.lesson));
   else if (d.cat) { talkCat = d.cat; render(); }
   else if (d.dialog) open(dialogView(d.dialog));
+  else if (d.ai !== undefined) open(aiView());
   else if (d.roleplay) open(roleplayView(d.roleplay));
   else if (d.practice) { const L = LESSONS.find(l => l.id === d.practice); open(practiceView(L.tasks.map((_, i) => ({ lesson: L.id, i })), { lesson: L.id })); }
   else if (d.topic) { const t = VOCAB.find(v => v.id === d.topic); open(cardsView(t.words.map(w => ({ en: w[0], ka: w[1], ex: w[2] })), t.icon + ' ' + t.title)); }
