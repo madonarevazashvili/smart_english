@@ -116,7 +116,8 @@ function dialogView(id) {
         <div class="muted">${esc(D.sub)}</div>
         <div class="seg"><button data-playall>▶ მოსმენა ბოლომდე</button><button data-ka aria-pressed="${showKa}">🇬🇪 თარგმანი</button></div>
         <div class="chat">${D.lines.map(([who, en, ka], i) => `<div class="bub ${who === 'You' ? 'me' : 'them'}" data-line="${i}">${sayBtn(en)}<div class="who">${who === 'You' ? 'შენ' : esc(who)}</div><div class="en">${esc(en)}</div>${showKa ? `<div class="ka">${esc(ka)}</div>` : ''}</div>`).join('')}</div>
-        <button class="btn" data-roleplay="${D.id}">🎤 ახლა შენ ილაპარაკე (${D.turns.length} პასუხი) →</button>`;
+        <button class="btn" data-roleplay="${D.id}">🎤 ახლა შენ ილაპარაკე (${D.turns.length} პასუხი) →</button>
+        ${videoCard(D.id)}`;
     },
     click(e) {
       if (e.target.closest('[data-ka]')) { showKa = !showKa; this.render(); return true; }
@@ -338,6 +339,29 @@ function aiView() {
   };
 }
 
+// ---------------------------------------------------------------- video lessons: YouTube searches on trusted channels (always current, nothing hard-coded to break)
+const VIDEO_Q = {
+  be: 'verb to be am is are', pron: 'personal pronouns possessive adjectives', art: 'articles a an the', plural: 'plural nouns',
+  presimple: 'present simple tense', precont: 'present continuous tense', thereis: 'there is there are', pastbe: 'was were past simple to be',
+  pastsimple: 'past simple tense irregular verbs', future: 'will vs going to future', can: 'can could ability', compare: 'comparatives superlatives',
+  prep: 'prepositions of time in on at', preperf: 'present perfect tense',
+  interview: 'job interview English conversation', firstday: 'first day at work English conversation', meeting: 'business English meetings scheduling',
+  itsupport: 'English for IT computer problems', email: 'business English phone call', cafe: 'ordering in a cafe English conversation',
+  shop: 'shopping for clothes English conversation', directions: 'asking for directions English', doctor: 'at the doctor English conversation',
+  smalltalk: 'English small talk conversation', hotel: 'hotel check in English conversation',
+};
+function videoCard(id) {
+  const q = VIDEO_Q[id]; if (!q) return '';
+  const yt = t => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t);
+  const links = [
+    ['🇬🇧', 'BBC Learning English', yt(q + ' BBC Learning English')],
+    ['🎓', 'English with Lucy / engVid', yt(q + ' English with Lucy engVid')],
+    ['🇬🇪', 'ახსნა ქართულად', yt(q.split(' ').slice(0, 3).join(' ') + ' ინგლისური ქართულად')],
+  ];
+  return `<h2>🎬 ვიდეო გაკვეთილები</h2><div class="list">${links.map(([ic, t, u]) =>
+    `<a class="item" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ico">${ic}</span><span><span class="t">${esc(t)}</span><br><span class="s">YouTube: „${esc(q)}“</span></span><span class="end">▶</span></a>`).join('')}</div>`;
+}
+
 // ---------------------------------------------------------------- lesson theory
 function lessonView(id) {
   const L = LESSONS.find(l => l.id === id);
@@ -349,6 +373,7 @@ function lessonView(id) {
         b.table ? `<table>${b.cols ? `<tr>${b.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr>` : ''}${b.table.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>` :
         b.ex ? b.ex.map(([en, ka]) => `<div class="ex">${sayBtn(en)}<div><div class="en">${esc(en)}</div><div class="ka">${esc(ka)}</div></div></div>`).join('') :
         b.tip ? `<div class="tip">💡 ${esc(b.tip)}</div>` : ''}</div>`).join('')}
+      ${videoCard(L.id)}
       <button class="btn" data-practice="${L.id}">დავალებების დაწყება (${L.tasks.length}) →</button>`;
   } };
 }
