@@ -12,7 +12,7 @@ const norm = s => String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/[.
 const BOX_DAYS = [0, 1, 3, 7, 14, 30];   // Leitner boxes: days until the card comes back
 
 // ---------------------------------------------------------------- state
-let S = { xp: 0, streak: { last: '', n: 0 }, lessons: {}, mistakes: [], cards: {} };
+let S = { xp: 0, streak: { last: '', n: 0 }, lessons: {}, mistakes: [], cards: {}, talks: {} };
 try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* storage blocked */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage full or blocked */ } };
 function touchStreak() {
@@ -43,7 +43,7 @@ function open(v) { view = v; render(); window.scrollTo(0, 0); }
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab && !view));
   if (view) return view.render();
-  ({ home, lessons: lessonsTab, words: wordsTab, review: reviewTab })[tab]();
+  ({ home, lessons: lessonsTab, talk: talkTab, words: wordsTab, review: reviewTab })[tab]();
 }
 
 // ---------------------------------------------------------------- tabs
@@ -64,6 +64,8 @@ function home() {
     <h2>გააგრძელე</h2>
     <button class="item" data-lesson="${next.id}"><span class="ico">${next.icon}</span><span><span class="t">${esc(next.title)}</span><br><span class="s"><span class="lvl">${next.level}</span>${esc(next.sub)}</span></span><span class="end">▶</span></button>
     ${due ? `<h2>დღეს გასამეორებელი</h2><button class="item" data-go="review"><span class="ico">🔄</span><span><span class="t">${due} ელემენტი</span><br><span class="s">სიტყვები და შეცდომები</span></span><span class="end">▶</span></button>` : ''}
+    <h2>ილაპარაკე</h2>
+    <button class="item" data-go="talk"><span class="ico">💬</span><span><span class="t">საუბრები და გასაუბრება</span><br><span class="s">სამსახური, კაფე, ექიმი… შენ პასუხობ, აპი გისწორებს</span></span><span class="end">▶</span></button>
     <h2>პროგრესი</h2>
     <div class="card"><div class="bar"><i style="width:${Math.round(done / LESSONS.length * 100)}%"></i></div>
       <div class="muted" style="margin-top:8px;font-size:.9rem">ნასწავლი სიტყვები: ${Object.keys(S.cards).length} / ${allWords().length}</div></div>
@@ -92,6 +94,114 @@ function reviewTab() {
   $app.innerHTML = `<h1>გამეორება</h1><div class="muted">რაც დაგავიწყდა ან შეგეშალა, აქ ბრუნდება</div>
     <h2>სიტყვები</h2>${due.length ? `<button class="item" data-review="cards"><span class="ico">🗂️</span><span><span class="t">${due.length} ბარათი დღეს</span><br><span class="s">ინტერვალური გამეორება: 1, 3, 7, 14, 30 დღე</span></span><span class="end">▶</span></button>` : '<div class="card muted">დღეს გასამეორებელი სიტყვა არ არის ✅</div>'}
     <h2>ჩემი შეცდომები</h2>${m ? `<button class="item" data-review="mistakes"><span class="ico">🎯</span><span><span class="t">${m} დავალება</span><br><span class="s">სწორად რომ უპასუხებ, სიიდან ქრება</span></span><span class="end">▶</span></button>` : '<div class="card muted">შეცდომები არ არის 🎉</div>'}`;
+}
+
+// ---------------------------------------------------------------- conversations: list, read/listen, role-play with correction
+let talkCat = 'work';
+function talkTab() {
+  const list = DIALOGS.filter(d => d.cat === talkCat);
+  $app.innerHTML = `<h1>საუბარი</h1><div class="muted">წაიკითხე და მოისმინე დიალოგი, მერე თვითონ უპასუხე. აპი შეგისწორებს</div>
+    <div class="seg"><button data-cat="work" aria-pressed="${talkCat === 'work'}">💼 სამსახური</button><button data-cat="daily" aria-pressed="${talkCat === 'daily'}">🙂 ყოველდღიური</button></div>
+    <div class="list">${list.map(d => { const r = S.talks?.[d.id];
+      return `<button class="item" data-dialog="${d.id}"><span class="ico">${d.icon}</span><span><span class="t">${esc(d.title)}</span><br><span class="s">${esc(d.sub)}</span></span><span class="end">${r ? `<span class="stars">${'★'.repeat(stars(r))}${'☆'.repeat(3 - stars(r))}</span>` : '▶'}</span></button>`; }).join('')}</div>`;
+}
+
+function dialogView(id) {
+  const D = DIALOGS.find(d => d.id === id);
+  let showKa = true;
+  return {
+    render() {
+      $app.innerHTML = `<div class="top"><button class="back" data-back>‹</button><b>${D.icon} ${esc(D.title)}</b></div>
+        <div class="muted">${esc(D.sub)}</div>
+        <div class="seg"><button data-playall>▶ მოსმენა ბოლომდე</button><button data-ka aria-pressed="${showKa}">🇬🇪 თარგმანი</button></div>
+        <div class="chat">${D.lines.map(([who, en, ka], i) => `<div class="bub ${who === 'You' ? 'me' : 'them'}" data-line="${i}">${sayBtn(en)}<div class="who">${who === 'You' ? 'შენ' : esc(who)}</div><div class="en">${esc(en)}</div>${showKa ? `<div class="ka">${esc(ka)}</div>` : ''}</div>`).join('')}</div>
+        <button class="btn" data-roleplay="${D.id}">🎤 ახლა შენ ილაპარაკე (${D.turns.length} პასუხი) →</button>`;
+    },
+    click(e) {
+      if (e.target.closest('[data-ka]')) { showKa = !showKa; this.render(); return true; }
+      if (e.target.closest('[data-playall]')) { sayAll(D.lines.map(l => l[1])); return true; }
+      return false;
+    },
+  };
+}
+function sayAll(texts) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  texts.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.9; u.pitch = i % 2 ? 1.15 : 0.9; speechSynthesis.speak(u); });
+}
+
+// how close a free answer is: exact → keys present → grammar slips → missing words
+function judge(turn, text) {
+  const v = norm(text);
+  const has = alt => alt.split('|').some(k => v.includes(norm(k)));
+  const slips = GRAMMAR_CHECKS.filter(([re]) => re.test(v)).map(([, why, fix]) => `${why} → ${fix}`);
+  if (turn.a.some(a => norm(a) === v) && !slips.length) return { kind: 'ok', pts: 10 };
+  const missing = turn.keys.filter(k => !has(k)).map(k => k.split('|')[0]);
+  if (!missing.length && !slips.length) return { kind: 'good', pts: 8 };
+  return { kind: 'fix', pts: missing.length ? 3 : 6, slips, missing };
+}
+
+function roleplayView(id) {
+  const D = DIALOGS.find(d => d.id === id);
+  let k = 0, pts = 0, log = [], listening = false, rec = null;
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function bubble(m) {
+    if (m.t === 'them') return `<div class="bub them">${sayBtn(m.text)}<div class="en">${esc(m.text)}</div></div>`;
+    if (m.t === 'me') return `<div class="bub me"><div class="en">${esc(m.text)}</div></div>`;
+    const j = m.j;
+    if (j.kind === 'ok') return `<div class="bub note ok"><b>✅ შესანიშნავია!</b>ზუსტად ასე ამბობენ.</div>`;
+    if (j.kind === 'good') return `<div class="bub note good"><b>👍 კარგია, გასაგებია!</b>ასეც შეიძლება: ${sayBtn(m.model)}<i>${esc(m.model)}</i></div>`;
+    return `<div class="bub note fix"><b>✏️ ცოტა შესწორება</b>${j.slips.length || j.missing.length ? `<ul>${j.slips.map(s => `<li>${esc(s)}</li>`).join('')}${j.missing.length ? `<li>აკლია: <b style="display:inline">${esc(j.missing.join(', '))}</b></li>` : ''}</ul>` : ''}<div style="margin-top:6px">უმჯობესია: ${sayBtn(m.model)}<i>${esc(m.model)}</i></div></div>`;
+  }
+  function draw() {
+    const done = k >= D.turns.length, t = D.turns[k];
+    $app.innerHTML = `<div class="top"><button class="back" data-back>✕</button><div class="bar"><i style="width:${Math.round(k / D.turns.length * 100)}%"></i></div><span class="muted">${Math.min(k + 1, D.turns.length)}/${D.turns.length}</span></div>
+      <div class="muted">${D.icon} ${esc(D.title)}: შენ თვითონ უპასუხე ინგლისურად</div>
+      <div class="chat">${log.map(bubble).join('')}</div>
+      ${done ? finishHtml() : `<div class="task">🇬🇪 ${esc(t.task)}</div>
+      <div class="reply">${Rec ? `<button class="mic ${listening ? 'on' : ''}" data-mic aria-label="ხმით">🎤</button>` : ''}<input id="inp" class="inp" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="დაწერე პასუხი…"><button class="send" data-send aria-label="გაგზავნა">➤</button></div>
+      <button class="btn ghost" data-hint style="margin-top:4px">💡 მაჩვენე პასუხი</button>`}`;
+    const inp = document.getElementById('inp');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim()) send(inp.value); });
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  function finishHtml() {
+    const p = pts / (D.turns.length * 10);
+    return `<div class="done"><div class="big">${p >= 0.9 ? '🏆' : p >= 0.6 ? '🎉' : '💪'}</div><h1>${p >= 0.9 ? 'Excellent!' : p >= 0.6 ? 'Good job!' : 'Keep practising!'}</h1>
+      <div class="stars" style="font-size:2rem">${'★'.repeat(stars(p))}${'☆'.repeat(3 - stars(p))}</div><p class="muted">+${pts} XP · 🔥 ${streakNow()} დღე</p>
+      <button class="btn ghost" data-roleplay="${D.id}">ხელახლა</button><button class="btn" data-back>დასრულება</button></div>`;
+  }
+  function next() { const t = D.turns[k]; if (t) { log.push({ t: 'them', text: t.bot }); setTimeout(() => say(t.bot.replace(/^\(.*\)$/, '')), 150); } }
+  function send(text, hinted) {
+    const t = D.turns[k];
+    log.push({ t: 'me', text });
+    const j = hinted ? { kind: 'fix', pts: 0, slips: [], missing: [] } : judge(t, text);
+    log.push({ t: 'note', j, model: t.model });
+    pts += j.pts; k++;
+    if (k >= D.turns.length) {
+      S.xp += pts; touchStreak();
+      S.talks = S.talks || {}; S.talks[D.id] = Math.max(S.talks[D.id] || 0, pts / (D.turns.length * 10)); save();
+    } else next();
+    draw();
+  }
+  next();
+  return {
+    render: draw,
+    click(e) {
+      if (e.target.closest('[data-say]')) return false;
+      if (e.target.closest('[data-send]')) { const v = document.getElementById('inp').value; if (v.trim()) send(v); return true; }
+      if (e.target.closest('[data-hint]')) { send('—', true); return true; }
+      if (e.target.closest('[data-mic]') && Rec) {
+        if (listening && rec) { rec.stop(); return true; }
+        rec = new Rec(); rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+        rec.onresult = ev => { const txt = ev.results[0][0].transcript; const inp = document.getElementById('inp'); if (inp) inp.value = txt; };
+        rec.onend = () => { listening = false; const b = document.querySelector('[data-mic]'); if (b) b.classList.remove('on'); };
+        listening = true; e.target.closest('[data-mic]').classList.add('on'); rec.start();
+        return true;
+      }
+      return false;
+    },
+  };
 }
 
 // ---------------------------------------------------------------- lesson theory
@@ -241,6 +351,9 @@ document.addEventListener('click', e => {
   else if (d.go) go(d.go);
   else if (d.back !== undefined) { view = null; render(); }
   else if (d.lesson) open(lessonView(d.lesson));
+  else if (d.cat) { talkCat = d.cat; render(); }
+  else if (d.dialog) open(dialogView(d.dialog));
+  else if (d.roleplay) open(roleplayView(d.roleplay));
   else if (d.practice) { const L = LESSONS.find(l => l.id === d.practice); open(practiceView(L.tasks.map((_, i) => ({ lesson: L.id, i })), { lesson: L.id })); }
   else if (d.topic) { const t = VOCAB.find(v => v.id === d.topic); open(cardsView(t.words.map(w => ({ en: w[0], ka: w[1], ex: w[2] })), t.icon + ' ' + t.title)); }
   else if (d.review === 'cards') open(cardsView(dueCards(), '🔄 დღევანდელი გამეორება'));
