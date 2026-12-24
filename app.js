@@ -51,7 +51,8 @@ function home() {
   const done = LESSONS.filter(l => S.lessons[l.id]?.done).length;
   const next = LESSONS.find(l => !S.lessons[l.id]?.done) || LESSONS[0];
   const due = dueCards().length + S.mistakes.length;
-  const iosBrowser = /iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone;
+  const ua = navigator.userAgent, installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const iosBrowser = /iphone|ipad|ipod/i.test(ua) && !installed, androidBrowser = /android/i.test(ua) && !installed;
   $app.innerHTML = `
     <h1>Hello! 👋</h1>
     <div class="muted">ინგლისური ქართულად: გრამატიკა, დავალებები, სიტყვები</div>
@@ -66,7 +67,8 @@ function home() {
     <h2>პროგრესი</h2>
     <div class="card"><div class="bar"><i style="width:${Math.round(done / LESSONS.length * 100)}%"></i></div>
       <div class="muted" style="margin-top:8px;font-size:.9rem">ნასწავლი სიტყვები: ${Object.keys(S.cards).length} / ${allWords().length}</div></div>
-    ${iosBrowser ? `<h2>📲 დააყენე აპლიკაციად</h2><div class="card install">Safari-ში:<ol><li>დააჭირე <b>Share</b> ღილაკს (კვადრატი ისრით ⬆️)</li><li>აირჩიე <b>„Add to Home Screen“</b></li><li>დააჭირე <b>Add</b> და აპი ეკრანზე გამოჩნდება</li></ol></div>` : ''}`;
+    ${iosBrowser ? `<h2>📲 დააყენე აპლიკაციად</h2><div class="card install">Safari-ში:<ol><li>დააჭირე <b>Share</b> ღილაკს (კვადრატი ისრით ⬆️)</li><li>აირჩიე <b>„Add to Home Screen“</b></li><li>დააჭირე <b>Add</b> და აპი ეკრანზე გამოჩნდება</li></ol></div>` : ''}
+    ${androidBrowser ? `<h2>📲 დააყენე აპლიკაციად</h2><div class="card install">${installEvt ? '<button class="btn" data-install style="margin-top:0">📥 აპის დაყენება</button>' : 'Chrome-ში:<ol><li>დააჭირე <b>⋮</b> მენიუს (ზედა მარჯვენა კუთხე)</li><li>აირჩიე <b>„Install app“</b> ან <b>„Add to Home screen“</b></li><li>დააჭირე <b>Install</b> და აპი ეკრანზე გამოჩნდება</li></ol>'}</div>` : ''}`;
 }
 
 function lessonsTab() {
@@ -224,12 +226,17 @@ function cardsView(words, title) {
   };
 }
 
+// ---------------------------------------------------------------- Android: Chrome's own install prompt
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (tab === 'home' && !view) render(); });
+
 // ---------------------------------------------------------------- events
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-say]'); if (s) { say(s.dataset.say); return; }
   if (view && view.click && view.click(e)) return;
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.install !== undefined && installEvt) { installEvt.prompt(); installEvt = null; return; }
   if (d.tab) go(d.tab);
   else if (d.go) go(d.go);
   else if (d.back !== undefined) { view = null; render(); }

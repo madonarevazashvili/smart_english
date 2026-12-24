@@ -2,4 +2,4 @@
 
 ინგლისურის გაკვეთილები ქართულად: გრამატიკა, დავალებები, სიტყვები.
 
-iPhone-ზე: Safari → Share → Add to Home Screen.
+iPhone: Safari → Share → Add to Home Screen. Android: Chrome → ⋮ → Install app.
