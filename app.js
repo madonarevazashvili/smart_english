@@ -208,7 +208,7 @@ function roleplayView(id) {
 // ---------------------------------------------------------------- free AI conversation partner (Google Gemini, the learner's own free key)
 // The key lives only in this device's localStorage and goes only to Google's API.
 const AI_KEY = 'eng-ai-key', AI_MODEL = 'eng-ai-model';
-const AI_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-lite-latest'];
+const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash'];
 const AI_SCENES = [
   ['interview', '🤝', 'გასაუბრება სამსახურში', 'You are an HR manager interviewing the learner for an office job. Ask one interview question at a time.'],
   ['colleague', '🏢', 'საუბარი კოლეგასთან', 'You are a friendly new colleague at the office. Chat about work, tasks, lunch and the weekend.'],
@@ -253,6 +253,7 @@ Rules:
     const e = await r.json().catch(() => ({}));
     lastErr = e.error?.message || ('HTTP ' + r.status);
     if (r.status === 400 && /api key/i.test(lastErr)) throw new Error('KEY');
+    if (r.status === 403 && /has not been used|is disabled|SERVICE_DISABLED/i.test(lastErr)) throw new Error('DISABLED');
     if (r.status === 403) throw new Error('KEY');
     if (r.status === 429) throw new Error('LIMIT');
   }
@@ -262,7 +263,7 @@ Rules:
 function aiView() {
   let scene = null, hist = [], log = [], busy = false, err = '', listening = false, rec = null;
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const errText = e => e === 'KEY' ? 'გასაღები არასწორია ან აღარ მუშაობს. შეამოწმე „⚙️ გასაღები“.' : e === 'LIMIT' ? 'უფასო ლიმიტი ამოიწურა: ცოტა ხანში ან ხვალ სცადე.' : 'კავშირის შეცდომა: ' + e + '. შეამოწმე ინტერნეტი.';
+  const errText = e => e === 'DISABLED' ? 'Google-ის პროექტში Gemini API ჯერ ჩართული არ არის: გახსენი console.cloud.google.com → APIs → „Generative Language API“ → Enable, და 2-3 წუთში სცადე.' : e === 'KEY' ? 'გასაღები არასწორია ან აღარ მუშაობს. შეამოწმე „⚙️ გასაღები“.' : e === 'LIMIT' ? 'უფასო ლიმიტი ამოიწურა: ცოტა ხანში ან ხვალ სცადე.' : 'კავშირის შეცდომა: ' + e + '. შეამოწმე ინტერნეტი.';
 
   async function turn(userText) {
     if (userText) { hist.push({ role: 'user', text: userText }); log.push({ t: 'me', text: userText }); }
@@ -286,8 +287,8 @@ function aiView() {
     $app.innerHTML = `<div class="top"><button class="back" data-back>‹</button><b>🤖 AI საუბარი: დაყენება</b></div>
       <div class="card th"><h3>უფასო AI გასაღები (ერთხელ)</h3>
       <p>AI-სთან საუბარი Google-ის <b>უფასო</b> Gemini-ს იყენებს. საჭიროა შენი პირადი გასაღები:</p>
-      <ol style="margin:8px 0;padding-left:20px"><li>გახსენი <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> და შედი Gmail-ით</li><li>დააჭირე <b>„Create API key“</b></li><li>დააკოპირე გასაღები (იწყება <b>AIza…</b>) და ქვემოთ ჩასვი</li></ol>
-      <input id="key" class="inp" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(aiKey())}">
+      <ol style="margin:8px 0;padding-left:20px"><li>გახსენი <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> და შედი Gmail-ით</li><li>დააჭირე <b>„Create API key“</b></li><li>დააკოპირე გასაღები (იწყება <b>AIza…</b> ან <b>AQ.…</b>) და ქვემოთ ჩასვი</li></ol>
+      <input id="key" class="inp" placeholder="AIza… / AQ.…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(aiKey())}">
       <p class="muted" style="font-size:.85rem;margin-top:8px">🔒 გასაღები მხოლოდ ამ ტელეფონში ინახება და მხოლოდ Google-ს ეგზავნება. არავის გაუზიარო.</p></div>
       <button class="btn" data-savekey>შენახვა</button>`;
   }
