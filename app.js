@@ -54,7 +54,7 @@ function home() {
   const ua = navigator.userAgent, installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const iosBrowser = /iphone|ipad|ipod/i.test(ua) && !installed, androidBrowser = /android/i.test(ua) && !installed;
   $app.innerHTML = `
-    <h1>Hello! 👋</h1>
+    <div style="display:flex;align-items:center;justify-content:space-between"><h1>Hello! 👋</h1><button class="back" data-guide aria-label="როგორ გამოვიყენო" style="width:auto;padding:0 12px;font-size:.9rem">❓ როგორ გამოვიყენო</button></div>
     <div class="muted">ინგლისური ქართულად: გრამატიკა, დავალებები, სიტყვები</div>
     <div class="stats">
       <div class="stat"><b>🔥 ${streakNow()}</b><span>დღე ზედიზედ</span></div>
@@ -362,6 +362,36 @@ function videoCard(id) {
     `<a class="item" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ico">${ic}</span><span><span class="t">${esc(t)}</span><br><span class="s">YouTube: „${esc(q)}“</span></span><span class="end">▶</span></a>`).join('')}</div>`;
 }
 
+// ---------------------------------------------------------------- how to use the app (guide screen)
+const GUIDE = [
+  ['1️⃣ დაყენება (ერთხელ)', `<ol>
+    <li><b>iPhone:</b> Safari → <b>Share ⬆️</b> → <b>Add to Home Screen</b>. <b>Android:</b> Chrome → <b>⋮</b> → <b>Install app</b></li>
+    <li><b>AI:</b> 💬 საუბარი → 🤖 AI-სთან საუბარი → ჩასვი გასაღები → შენახვა</li>
+    <li>🔊 ხმა ჩართე. iPhone-ზე გვერდითი „Silent“ ღილაკი გამორთული უნდა იყოს</li></ol>`],
+  ['🏠 მთავარი', `<ul><li>🔥 სერია, ⭐ ქულები, 📘 პროგრესი</li><li><b>„გააგრძელე“</b>: შემდეგი გაკვეთილი</li><li><b>„დღეს გასამეორებელი“</b>: სიტყვები და შეცდომები, რაც გელოდება</li></ul>`],
+  ['📘 გაკვეთილები', `<ol><li>წაიკითხე წესი (ქართულად, ცხრილებით)</li><li>მაგალითებზე დააჭირე 🔊 და გაიმეორე ხმამაღლა</li>
+    <li>💡 ყვითელი ბლოკი: ყველაზე ხშირი შეცდომები</li><li>🎬 ვიდეო: თუ წესი ვერ გაიგე, BBC ან ქართული ახსნა</li>
+    <li><b>დავალებები:</b> აირჩიე, ჩაწერე, ააწყვე, თარგმნე</li><li>⭐⭐⭐ = 95%+. გაკვეთილი ჩაითვლება 60%-იდან. ნაკლებზე: „ხელახლა“</li></ol>`],
+  ['💬 საუბარი', `<p><b>📖 დიალოგები</b> (💼 სამსახური / 🙂 ყოველდღიური):</p><ol><li>„▶ მოსმენა ბოლომდე“</li><li>წაიკითხე თარგმანით, მერე 🇬🇪 ღილაკით დამალე და ისევ წაიკითხე</li><li>„🎤 ახლა შენ ილაპარაკე“: უპასუხე ქართული მითითებით</li></ol>
+    <p><b>🤖 AI-სთან საუბარი</b>, ყველაზე ძლიერი ნაწილი:</p><ul><li>აირჩიე თემა და ილაპარაკე თავისუფლად: ყოველ პასუხზე ✅ ან ✏️ შესწორება ქართული ახსნით</li><li>💡 თუ ვერ თქვი, <b>ქართულად დაწერე</b> და AI გეტყვის, ინგლისურად როგორ თქვა</li></ul>`],
+  ['🗂️ სიტყვები', `<ol><li>აირჩიე თემა</li><li><b>ჯერ თვითონ გაიხსენე</b> თარგმანი, მერე დააჭირე „გადაბრუნება“</li><li>✅ ვიცოდი / ❌ არ ვიცოდი: იყავი გულწრფელი</li><li>აპი სიტყვას თვითონ დააბრუნებს 1, 3, 7, 14 ან 30 დღეში</li></ol>`],
+  ['🔄 გამეორება', `<ul><li><b>ბარათები</b>, რომლებსაც დღეს გამეორების დრო მოუვიდა</li><li><b>„ჩემი შეცდომები“</b>: რაც შეგეშალა. სწორად რომ უპასუხებ, სიიდან ქრება</li></ul>`],
+  ['📅 ყოველდღიური გეგმა (20–30 წთ)', `<table><tr><th>დრო</th><th>რა</th></tr>
+    <tr><td>5 წთ</td><td>🔄 გამეორება: ბარათები და შეცდომები</td></tr><tr><td>10 წთ</td><td>📘 ½ გაკვეთილი: წესი, ან დავალებები</td></tr>
+    <tr><td>5 წთ</td><td>🗂️ ერთი თემის ახალი სიტყვები</td></tr><tr><td>10 წთ</td><td>🤖 AI საუბარი ან 1 დიალოგი</td></tr></table>
+    <p style="margin-top:10px"><b>ორშ–პარ:</b> ყოველდღიური გეგმით · <b>შაბათი:</b> 🎬 ვიდეო და დიდი AI საუბარი · <b>კვირა:</b> „ჩემი შეცდომები“ და ⭐⭐-იანი გაკვეთილების ხელახლა გავლა</p>`],
+  ['✨ ოქროს წესები', `<ol><li><b>ყოველდღე, თუნდაც 10 წუთი.</b> 🔥 სერია არ გაწყვიტო</li><li><b>ხმამაღლა ილაპარაკე:</b> ყოველ 🔊-ზე გაიმეორე, 🎤-ით უპასუხე</li>
+    <li><b>შეცდომის ნუ შეგეშინდება:</b> „ჩემი შეცდომები“ საუკეთესო მასწავლებელია</li><li><b>ჯერ გაიხსენე, მერე ნახე</b></li><li><b>ისწავლე ის, რაც გჭირდება:</b> სამსახურის დიალოგები და IT სიტყვები პირველ რიგში</li></ol>`],
+  ['⚠️ მნიშვნელოვანი', `<p>პროგრესი მხოლოდ ამ ტელეფონში ინახება. ბრაუზერის მონაცემებს (Safari / Chrome → „Clear history and data“) ნუ გაასუფთავებ.</p>`],
+];
+function guideView() {
+  return { render() {
+    $app.innerHTML = `<div class="top"><button class="back" data-back>‹</button><b>❓ როგორ გამოვიყენო</b></div>
+      ${GUIDE.map(([h, body]) => `<div class="card th guide" style="margin-top:12px"><h3>${h}</h3>${body}</div>`).join('')}
+      <button class="btn" data-back>გასაგებია, დავიწყოთ! 🚀</button>`;
+  } };
+}
+
 // ---------------------------------------------------------------- lesson theory
 function lessonView(id) {
   const L = LESSONS.find(l => l.id === id);
@@ -513,6 +543,7 @@ document.addEventListener('click', e => {
   else if (d.cat) { talkCat = d.cat; render(); }
   else if (d.dialog) open(dialogView(d.dialog));
   else if (d.ai !== undefined) open(aiView());
+  else if (d.guide !== undefined) open(guideView());
   else if (d.roleplay) open(roleplayView(d.roleplay));
   else if (d.practice) { const L = LESSONS.find(l => l.id === d.practice); open(practiceView(L.tasks.map((_, i) => ({ lesson: L.id, i })), { lesson: L.id })); }
   else if (d.topic) { const t = VOCAB.find(v => v.id === d.topic); open(cardsView(t.words.map(w => ({ en: w[0], ka: w[1], ex: w[2] })), t.icon + ' ' + t.title)); }
@@ -520,6 +551,7 @@ document.addEventListener('click', e => {
   else if (d.review === 'mistakes') open(practiceView(shuffle(S.mistakes).slice(0, 15), {}));
 });
 
+if (!S.seenGuide) { S.seenGuide = true; save(); view = guideView(); }
 render();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => { /* offline mode unavailable */ });
 })();
