@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>English · ინგლისური</title>
+<meta name="description" content="ინგლისურის გაკვეთილები ქართულად: გრამატიკა, დავალებები, სიტყვები">
+<meta name="theme-color" content="#4338ca">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="English">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root {
+  --bg: #f5f5fb; --card: #ffffff; --ink: #1c1f3a; --muted: #6b6f8f; --line: #e5e6f2;
+  --pri: #4338ca; --pri-soft: #e8e7fd; --ok: #15803d; --ok-soft: #dcfce7; --bad: #c2410c; --bad-soft: #ffedd5; --gold: #f59e0b;
+  --font: -apple-system, "SF Pro Text", "Noto Sans Georgian", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1020; --card: #1a1c33; --ink: #eceefe; --muted: #9a9dc0; --line: #2b2e4d; --pri: #8b85ff; --pri-soft: #2a2860;
+    --ok: #4ade80; --ok-soft: #133524; --bad: #fb923c; --bad-soft: #3b2414; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5; }
+body { padding: env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom)); min-height: 100vh; }
+button { font: inherit; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+main { max-width: 640px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.6rem; margin: 8px 0 4px; letter-spacing: -.01em; }
+h2 { font-size: 1.15rem; margin: 22px 0 10px; }
+.muted { color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px; text-align: center; }
+.stat b { display: block; font-size: 1.35rem; }
+.stat span { font-size: .78rem; color: var(--muted); }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.item { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.item:active { transform: scale(.99); }
+.ico { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; background: var(--pri-soft); }
+.item .t { font-weight: 650; }
+.item .s { font-size: .86rem; color: var(--muted); }
+.item .end { margin-left: auto; text-align: right; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.lvl { display: inline-block; font-size: .7rem; font-weight: 700; color: var(--pri); background: var(--pri-soft); border-radius: 6px; padding: 0 6px; margin-right: 6px; }
+.stars { color: var(--gold); letter-spacing: 1px; }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--pri); border-radius: 99px; transition: width .4s; }
+.top { display: flex; align-items: center; gap: 10px; position: sticky; top: env(safe-area-inset-top); background: var(--bg); padding: 8px 0; z-index: 5; }
+.back { border: 0; background: var(--card); border: 1px solid var(--line); width: 40px; height: 40px; border-radius: 12px; font-size: 1.2rem; }
+.top .bar { flex: 1; }
+.th h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.th p { margin: 0; }
+.th + .th { margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th { text-align: left; color: var(--muted); font-weight: 600; font-size: .8rem; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 8px; border-bottom: 1px solid var(--line); }
+td:first-child { font-weight: 650; }
+.ex { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.ex:last-child { border: 0; }
+.ex .en { font-weight: 600; }
+.ex .ka { color: var(--muted); font-size: .9rem; }
+.say { flex: none; border: 0; background: var(--pri-soft); color: var(--pri); width: 34px; height: 34px; border-radius: 10px; }
+.tip { background: #fff7e6; color: #7a4b00; border-radius: 14px; padding: 12px 14px; font-size: .92rem; }
+@media (prefers-color-scheme: dark) { .tip { background: #3a2a08; color: #fcd99a; } }
+.btn { display: block; width: 100%; border: 0; border-radius: 16px; padding: 15px; font-weight: 700; font-size: 1.02rem; background: var(--pri); color: #fff; margin-top: 16px; }
+.btn.ghost { background: var(--card); color: var(--pri); border: 1px solid var(--line); }
+.btn:disabled { opacity: .45; }
+.q { font-size: 1.25rem; font-weight: 650; margin: 8px 0 18px; }
+.kind { font-size: .82rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { text-align: left; border: 2px solid var(--line); background: var(--card); border-radius: 16px; padding: 14px; font-size: 1.05rem; }
+.opt.sel { border-color: var(--pri); background: var(--pri-soft); }
+.opt.ok { border-color: var(--ok); background: var(--ok-soft); }
+.opt.bad { border-color: var(--bad); background: var(--bad-soft); }
+.inp { width: 100%; font: inherit; font-size: 1.1rem; padding: 14px; border-radius: 16px; border: 2px solid var(--line); background: var(--card); color: var(--ink); }
+.inp:focus { outline: none; border-color: var(--pri); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 52px; padding: 8px; border-radius: 16px; }
+.chips.ans { border: 2px dashed var(--line); margin-bottom: 14px; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px 12px; font-size: 1.02rem; box-shadow: 0 2px 0 var(--line); }
+.fb { border-radius: 16px; padding: 14px; margin-top: 16px; font-size: .95rem; }
+.fb.ok { background: var(--ok-soft); color: var(--ok); }
+.fb.bad { background: var(--bad-soft); color: var(--bad); }
+.fb b { display: block; font-size: 1.05rem; margin-bottom: 2px; }
+.done { text-align: center; padding: 30px 10px; }
+.done .big { font-size: 4rem; }
+.flash { min-height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; cursor: pointer; }
+.flash .w { font-size: 1.8rem; font-weight: 700; }
+.flash .k { font-size: 1.3rem; color: var(--pri); font-weight: 650; }
+.flash .e { color: var(--muted); font-style: italic; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2 .btn { margin-top: 12px; }
+.btn.bad { background: var(--bad); }
+.btn.ok { background: var(--ok); }
+nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); z-index: 10; }
+nav.tabs button { border: 0; background: none; padding: 8px 0 10px; font-size: .72rem; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+nav.tabs button span { font-size: 1.35rem; }
+nav.tabs button[aria-current="true"] { color: var(--pri); font-weight: 700; }
+.install { font-size: .9rem; }
+.install ol { margin: 6px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="tabs" id="tabs" aria-label="მენიუ">
+  <button data-tab="home"><span>🏠</span>მთავარი</button>
+  <button data-tab="lessons"><span>📘</span>გაკვეთილები</button>
+  <button data-tab="words"><span>🗂️</span>სიტყვები</button>
+  <button data-tab="review"><span>🔄</span>გამეორება</button>
+</nav>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
