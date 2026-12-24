@@ -216,7 +216,6 @@ window.GRAMMAR_CHECKS = [
   [/\b(i|you|we|they) (has|does)\b/, 'I / you / we / they-თან have / do', 'have / do'],
   [/\b(want|need|would like|'d like|like|try|plan|hope) (develop|grow|work|go|be|learn|have|buy|see|get|make|send|know|speak|change|find|ask|pay|book)\b/, 'want / need / would like-ის შემდეგ to იწერება', 'want to develop'],
   [/\ba (accountant|engineer|apple|hour|office|email|invoice|interview|idea|answer|account|appointment|architect|umbrella|egg|hotel room)\b/, 'ხმოვნით დაწყებულ სიტყვამდე an', 'an accountant'],
-  [/\bi am (\d+)$|\bi'm (\d+)$/, '', ''],
   [/\bpeoples\b/, 'people უკვე მრავლობითია', 'people'],
   [/\bhow you are\b/, 'კითხვაში ზმნა წინ მიდის', 'How are you?'],
   [/\bwhere you are from\b|\bwhere you from\b/, 'კითხვაში ზმნა წინ მიდის', 'Where are you from?'],
